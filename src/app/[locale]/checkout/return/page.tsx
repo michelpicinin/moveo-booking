@@ -7,6 +7,7 @@ import { syncCheckout } from "@/lib/checkout";
 import { stripeEnabled } from "@/lib/config";
 import { t, type Locale } from "@/lib/i18n";
 import { expireCheckouts } from "@/lib/payments";
+import { getAppointmentsByCheckoutRef } from "@/lib/treatments";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function CheckoutReturn({
 
   const bookings = await getBookingsByCheckoutRef(ref);
   const cards = await getCardsByCheckoutRef(ref);
+  const appointments = await getAppointmentsByCheckoutRef(ref);
 
   if (cancelled) {
     // Release the spot right away instead of waiting for Stripe to expire the session.
@@ -35,7 +37,9 @@ export default async function CheckoutReturn({
         <Header locale={locale} />
         <main className="wrap stack">
           <div className="alert alert-warn">{d.paymentCancelled}</div>
-          {bookings[0] ? (
+          {appointments[0] ? (
+            <Link className="btn btn-primary" href={`/${locale}/treatments/${appointments[0].treatmentSlug}`}>{d.tryAgain}</Link>
+          ) : bookings[0] ? (
             <Link className="btn btn-primary" href={`/${locale}/class/${bookings[0].classId}`}>{d.tryAgain}</Link>
           ) : (
             <Link className="btn btn-primary" href={`/${locale}/card`}>{d.tryAgain}</Link>
@@ -47,6 +51,7 @@ export default async function CheckoutReturn({
   }
 
   await syncCheckout(ref).catch(console.error);
+  if (appointments[0]) redirect(`/${locale}/a/${appointments[0].code}`);
   if (bookings[0]) redirect(`/${locale}/b/${bookings[0].code}`);
   if (cards[0]) redirect(`/${locale}/c/${cards[0].code}`);
 

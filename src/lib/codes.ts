@@ -12,6 +12,9 @@ function random(len: number): string {
 /** Booking reference, e.g. B7K3PQ9XAM. Unguessable: it is the key to the booking page. */
 export const bookingCode = () => "B" + random(9);
 
+/** Treatment appointment reference (massage, facial), e.g. A7K3PQ9XAM. */
+export const appointmentCode = () => "A" + random(9);
+
 /** 10-session card code, e.g. C-7K3P-9QXA-M2. Shown on the Wallet pass and in the email. */
 export const cardCode = () => {
   const r = random(10);

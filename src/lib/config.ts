@@ -30,6 +30,18 @@ export const config = {
   bookingCutoffMinutes: int("BOOKING_CUTOFF_MINUTES", 10),
   /** Free trial class for first-time clients. Set TRIAL_ENABLED=false to switch off. */
   trialEnabled: process.env.TRIAL_ENABLED !== "false",
+
+  // --- Massages & facial treatments ---
+  /** Cancel at least this many hours before an appointment to get a refund (paid online). */
+  treatmentCancelHours: int("TREATMENT_CANCEL_HOURS", 24),
+  /** Clients can't book a treatment starting sooner than this (minutes from now). */
+  treatmentLeadMinutes: int("TREATMENT_LEAD_MINUTES", 120),
+  /** How far ahead clients can book treatments. */
+  treatmentHorizonDays: int("TREATMENT_HORIZON_DAYS", 30),
+  /** Start times are offered every N minutes. */
+  treatmentSlotStepMinutes: int("TREATMENT_SLOT_STEP_MINUTES", 15),
+  /** Offer "pay at the studio". Set TREATMENT_PAY_ONSITE=false to require online payment. */
+  treatmentPayOnsite: process.env.TREATMENT_PAY_ONSITE !== "false",
 };
 
 export const stripeEnabled = Boolean(process.env.STRIPE_SECRET_KEY);
