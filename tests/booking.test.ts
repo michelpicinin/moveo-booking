@@ -29,7 +29,7 @@ d("booking flows", async () => {
 
   beforeAll(async () => {
     const admin = postgres(url!, { max: 1, onnotice: () => {} });
-    await admin.unsafe("drop table if exists processed_events, bookings, cards, customers, classes cascade");
+    await admin.unsafe("drop table if exists processed_events, appointments, practitioner_time_off, practitioner_hours, practitioner_treatments, practitioners, treatments, bookings, cards, customers, classes cascade");
     await admin.unsafe(readFileSync("db/schema.sql", "utf8"));
     await admin.end();
   });

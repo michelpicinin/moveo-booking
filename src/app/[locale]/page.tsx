@@ -40,6 +40,10 @@ export default async function SchedulePage({ params }: { params: Promise<{ local
         </div>
       </section>
       <main className="wrap">
+        <Link href={`/${locale}/treatments`} className="treat-banner mt">
+          <span>{d.treat.banner}</span>
+          <span className="btn btn-outline btn-sm">{d.treat.bannerCta} →</span>
+        </Link>
 
         <section aria-labelledby="schedule" className="mt">
           <h2 id="schedule" className="eyebrow" style={{ marginTop: 32 }}>{d.schedule}</h2>

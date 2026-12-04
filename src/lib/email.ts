@@ -2,6 +2,7 @@ import { config } from "./config";
 import type { BookingView, CardView } from "./booking";
 import { dayLong, money, time } from "./format";
 import { creditsLeft } from "./policy";
+import { loc, type AppointmentView } from "./treatments";
 
 /**
  * Sends email through Resend (https://resend.com) when RESEND_API_KEY is set.
@@ -102,6 +103,54 @@ export async function notifyStudioCard(c: CardView) {
       `${c.customerName} (${c.customerEmail ?? "no email"}) bought a ${c.creditsTotal}-session card for ${money(c.amountCents, "en")}.`,
       `Card code: ${c.code}`,
       c.expiresAt ? `Valid until: ${c.expiresAt.toISOString().slice(0, 10)}` : ``,
+    ].join("\n"),
+  );
+}
+
+// --- Massages & facial treatments ---------------------------------------------------
+
+const paymentLine = (a: AppointmentView) =>
+  a.paymentMode === "online"
+    ? `Paid online: ${money(a.amountCents, "en")}`
+    : `To pay at the studio (card or cash): ${money(a.amountCents, "en")}`;
+
+export async function sendAppointmentConfirmation(a: AppointmentView) {
+  const when = `${dayLong(a.startsAt, "en")}, ${time(a.startsAt, "en")}`;
+  const name = loc(a.treatmentName, "en");
+  await send(
+    a.customerEmail,
+    `Booked: ${name}, ${when}`,
+    [
+      `Hi ${a.customerName},`,
+      ``,
+      `Your ${name} (${a.durationMin} min) with ${a.practitionerName} is booked for ${when} at ${config.studioName}, ${config.studioAddress}.`,
+      paymentLine(a),
+      `Reference: ${a.code}`,
+      ``,
+      `Details, calendar and cancellation: ${config.appUrl}/en/a/${a.code}`,
+      `Free cancellation up to ${config.treatmentCancelHours} hours before your appointment.`,
+      ``,
+      `— Rendez-vous confirmé : ${loc(a.treatmentName, "fr")}, ${dayLong(a.startsAt, "fr")} à ${time(a.startsAt, "fr")} avec ${a.practitionerName}. ` +
+        `${a.paymentMode === "online" ? "Payé en ligne." : `À régler au studio : ${money(a.amountCents, "fr")}.`} Gérer : ${config.appUrl}/fr/a/${a.code}`,
+      ``,
+      `See you soon,`,
+      config.studioName,
+    ].join("\n"),
+  );
+}
+
+export async function notifyStudioAppointment(a: AppointmentView) {
+  const when = `${dayLong(a.startsAt, "en")}, ${time(a.startsAt, "en")}`;
+  await send(
+    studioInbox(),
+    `New treatment: ${a.customerName} – ${loc(a.treatmentName, "en")}, ${when}`,
+    [
+      `${a.customerName} (${a.customerEmail ?? "no email"}${a.phone ? `, ${a.phone}` : ""}) booked ${loc(a.treatmentName, "en")} with ${a.practitionerName} on ${when}.`,
+      paymentLine(a),
+      a.notes ? `Notes from the client: ${a.notes}` : ``,
+      `Reference: ${a.code}`,
+      ``,
+      `Appointments: ${config.appUrl}/staff/treatments`,
     ].join("\n"),
   );
 }

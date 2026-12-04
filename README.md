@@ -31,6 +31,39 @@ today's class directly.
 
 Emails (booking and card confirmations) are sent through Resend in English and French.
 
+## Massages & facial treatments
+
+One-to-one appointments, booked at `/en/treatments` (also `/fr`, `/de`), as a replacement for Salonkee.
+
+| Client wants to… | Flow |
+|---|---|
+| Book and pay now | Pick treatment → therapist (or “No preference”) → day → time → name, email, phone, notes → Stripe (Apple Pay / Google Pay / card) → confirmation page |
+| Book and pay at the studio | Same, choosing “Pay at the studio”: confirmed straight away, no card needed. Staff record card/cash payment at the desk |
+| Cancel | Link in the confirmation email. ≥ `TREATMENT_CANCEL_HOURS` (24 h) before: refunded via Stripe if paid online. Later: no refund |
+
+- **No double bookings**: each booking locks the therapist, re-checks the slot on the server, and blocks the treatment plus its
+  cleanup buffer (`buffer_min`). While a client pays online, the slot is held for 30 minutes. If a payment
+  arrives after the hold ran out and the time was taken meanwhile, it is refunded automatically.
+- **Availability** = the therapist's weekly hours − appointments − blocked time, from `TREATMENT_LEAD_MINUTES`
+  (2 h) to `TREATMENT_HORIZON_DAYS` (30) ahead, on a `TREATMENT_SLOT_STEP_MINUTES` (15) grid.
+- **Staff** (`/staff/treatments`): appointments for the next two weeks with phone and notes, “Arrived”,
+  “Paid by card / cash” for pay-at-the-studio, cancel (+ refund when paid online), and **Block time** for
+  holidays or physio patients.
+- Set `TREATMENT_PAY_ONSITE=false` to require online payment for every treatment.
+
+**Setting up the menu** (for now in SQL; `npm run seed` adds a sample menu with placeholder prices):
+
+```sql
+insert into treatments (slug, category, name, description, duration_min, buffer_min, price_cents)
+values ('relax-60', 'massage', '{"en":"Relaxing massage","fr":"Massage relaxant","de":"Entspannungsmassage"}', '{}', 60, 15, 9000);
+insert into practitioners (name) values ('Sophie');
+insert into practitioner_treatments (practitioner_id, treatment_id) values (<sophie id>, <treatment id>);
+-- weekday 1 = Monday … 7 = Sunday, studio time
+insert into practitioner_hours (practitioner_id, weekday, start_time, end_time) values (<sophie id>, 1, '09:00', '18:00');
+```
+
+A treatment only shows on the site once at least one active therapist offers it.
+
 ## Stack
 
 Next.js 15 (App Router, server actions) · Postgres (`postgres` driver, plain SQL in `db/schema.sql`) ·

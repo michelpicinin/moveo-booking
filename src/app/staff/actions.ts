@@ -12,6 +12,14 @@ import {
 } from "@/lib/booking";
 import { zonedToUtc } from "@/lib/format";
 import { refundMoney } from "@/lib/payments";
+import {
+  addTimeOff,
+  cancelAppointment,
+  markPaidOnsite,
+  removeTimeOff,
+  setArrived,
+  TreatmentError,
+} from "@/lib/treatments";
 import { endStaffSession, passwordMatches, requireStaff, startStaffSession } from "@/lib/staff-auth";
 
 export type StaffState = { error?: string; ok?: string };
@@ -138,4 +146,50 @@ export async function cancelClassAction(fd: FormData) {
   await cancelClass(String(fd.get("classId")), refundMoney);
   revalidatePath("/staff/schedule");
   revalidatePath("/staff");
+}
+
+// --- Massages & facial treatments ---------------------------------------------------
+
+export async function appointmentArrivedAction(fd: FormData) {
+  await requireStaff();
+  await setArrived(String(fd.get("id")), fd.get("arrived") === "1");
+  revalidatePath("/staff/treatments");
+}
+
+export async function appointmentPaidAction(fd: FormData) {
+  await requireStaff();
+  const m = String(fd.get("method") ?? "");
+  await markPaidOnsite(String(fd.get("id")), m === "card" || m === "cash" ? m : null);
+  revalidatePath("/staff/treatments");
+}
+
+export async function staffCancelAppointmentAction(fd: FormData) {
+  await requireStaff();
+  await cancelAppointment(String(fd.get("code")), refundMoney, { forceRefund: fd.get("refund") === "1" }).catch((e) => {
+    if (!(e instanceof TreatmentError)) throw e;
+  });
+  revalidatePath("/staff/treatments");
+}
+
+export async function addTimeOffAction(_prev: StaffState, fd: FormData): Promise<StaffState> {
+  await requireStaff();
+  const practitionerId = String(fd.get("practitionerId") ?? "");
+  const date = String(fd.get("date") ?? "");
+  const from = String(fd.get("from") ?? "");
+  const to = String(fd.get("to") ?? "");
+  const toDate = String(fd.get("toDate") ?? "") || date;
+  if (!practitionerId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{4}-\d{2}-\d{2}$/.test(toDate) || !/^\d{2}:\d{2}$/.test(from) || !/^\d{2}:\d{2}$/.test(to))
+    return { error: "Please pick the therapist, date and times." };
+  const startsAt = zonedToUtc(date, from);
+  const endsAt = zonedToUtc(toDate, to);
+  if (endsAt <= startsAt) return { error: "The end must be after the start." };
+  await addTimeOff({ practitionerId, startsAt, endsAt, note: String(fd.get("note") ?? "").trim() || null });
+  revalidatePath("/staff/treatments");
+  return { ok: "Time blocked. Clients can no longer book it." };
+}
+
+export async function removeTimeOffAction(fd: FormData) {
+  await requireStaff();
+  await removeTimeOff(String(fd.get("id")));
+  revalidatePath("/staff/treatments");
 }

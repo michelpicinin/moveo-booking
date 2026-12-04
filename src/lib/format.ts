@@ -30,3 +30,12 @@ export function zonedToUtc(ymd: string, hhmm: string, timeZone = config.timeZone
   const offset = asIfUtc - guess.getTime();
   return new Date(guess.getTime() - offset);
 }
+
+/** Short weekday and day of month for a yyyy-mm-dd date, e.g. { weekday: "Mon", day: "8 Dec" }. */
+export function dayChip(ymd: string, locale: Locale) {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  return {
+    weekday: new Intl.DateTimeFormat(tag(locale), { weekday: "short", timeZone: "UTC" }).format(d),
+    day: new Intl.DateTimeFormat(tag(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(d),
+  };
+}

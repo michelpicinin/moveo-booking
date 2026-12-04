@@ -271,6 +271,7 @@ export async function fulfillCheckout(ref: string, paymentRef: string | null): P
 export async function expireCheckout(ref: string) {
   await sql`update bookings set status = 'expired' where checkout_ref = ${ref} and status = 'pending'`;
   await sql`update cards set status = 'expired_checkout' where checkout_ref = ${ref} and status = 'pending'`;
+  await sql`update appointments set status = 'expired' where checkout_ref = ${ref} and status = 'pending'`;
 }
 
 export type BookingView = {

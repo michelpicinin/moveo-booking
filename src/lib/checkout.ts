@@ -4,8 +4,16 @@ import {
   getBookingByCode,
   getCardByCode,
 } from "./booking";
-import { notifyStudioBooking, notifyStudioCard, sendBookingConfirmation, sendCardConfirmation } from "./email";
-import { checkoutStatus } from "./payments";
+import {
+  notifyStudioAppointment,
+  notifyStudioBooking,
+  notifyStudioCard,
+  sendAppointmentConfirmation,
+  sendBookingConfirmation,
+  sendCardConfirmation,
+} from "./email";
+import { checkoutStatus, refundMoney } from "./payments";
+import { fulfillAppointmentCheckout, getAppointmentByCode } from "./treatments";
 
 /** Confirms a paid checkout and emails the client. Emails go out only the first time. */
 export async function completeCheckout(ref: string, paymentRef: string | null) {
@@ -17,6 +25,15 @@ export async function completeCheckout(ref: string, paymentRef: string | null) {
   for (const code of done.bookingCodes) {
     const b = await getBookingByCode(code);
     if (b) await Promise.all([sendBookingConfirmation(b), notifyStudioBooking(b)]).catch((e) => console.error("[email]", e));
+  }
+  const appts = await fulfillAppointmentCheckout(ref, paymentRef);
+  for (const code of appts.confirmed) {
+    const a = await getAppointmentByCode(code);
+    if (a) await Promise.all([sendAppointmentConfirmation(a), notifyStudioAppointment(a)]).catch((e) => console.error("[email]", e));
+  }
+  // Paid after the hold ran out and the time was taken meanwhile: give the money back.
+  for (const c of appts.conflicts) {
+    if (c.paymentRef) await refundMoney(c.paymentRef, c.amountCents).catch((e) => console.error("[refund]", c.code, e));
   }
   return done;
 }
